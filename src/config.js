@@ -8,7 +8,7 @@ const manifestSources = (branch, migrated = false) => {
 
 const config = {
   manifests: {
-    release_mici: manifestSources('release-mici'),
+    release_mici: manifestSources('release-mici', true),
     release_tizi: manifestSources('release-tizi', true),
     release_tici: manifestSources('release-tici'),
   },

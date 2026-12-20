@@ -92,7 +92,16 @@ export async function getManifest(sources) {
       if (!Array.isArray(images) || images.length === 0) {
         throw new Error('Expected a non-empty partition manifest')
       }
-      const manifest = images.map((image) => new ManifestImage(image))
+      // all-partitions.json can lag behind agnos.json for the AGNOS images (xbl, abl, boot, system...),
+      // so prefer the agnos.json entry for any image it describes.
+      const agnosUrl = url.replace('all-partitions', 'agnos')
+      const agnosResponse = await fetch(agnosUrl, { signal: AbortSignal.timeout(15000) })
+      if (!agnosResponse.ok) {
+        throw new Error(`${agnosUrl}: HTTP ${agnosResponse.status} ${agnosResponse.statusText}`.trim())
+      }
+      const agnos = await agnosResponse.json()
+      if (!Array.isArray(agnos)) throw new Error(`${agnosUrl}: Expected an array of AGNOS images`)
+      const manifest = images.map((image) => new ManifestImage(agnos.find((a) => a.name === image.name) ?? image))
       console.info(`[Manifest] Loaded ${manifest.length} images from ${url}`)
       return manifest
     } catch (cause) {
